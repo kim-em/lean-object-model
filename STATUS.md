@@ -5233,8 +5233,21 @@ and its exit are on main.
       end of `SeqRD` prefixes through each half of another thread's
       increment of the child split at its relaxed test (its passed test,
       `PendStepX.staleCheck`, then its add's landing, `CheckedLand`),
-      with a further prefix taking the call's commit after the landing;
-      in review.
+      with a further prefix taking the call's commit after the landing.
+      Exit: that question answered, with the invariant over interleaved
+      runs or the reachable path modelled, and the tests' docstrings
+      citing it. In progress:
+        - done: the current-read case (`SeqRD.recordJ`,
+          `SeqRD.recordJ_base` and `SeqRD.recordJ_at`, the `RecordOKAt`
+          exclusions `RecordOKAt.noAbort`, `RecordOKAt.noFreeOpen` and
+          `RecordOKAt.noPopOpen`, `EnvStepP.shared_fwd` and
+          `EnvStepP.neg_rec`, `DelRun.blocksPersistent`,
+          `RecordOKAt.notMarked`, and the tests' docstrings, in
+          `tests/LeanObjectModelTests/DelRecord.lean` and
+          `tests/LeanObjectModelTests/DelInterleaved.lean`);
+        - open: blocked on RELAXRF-DROP's ruling (decision 53), which
+          must revisit the band preservation, because a stale in-band
+          read could open a record on a count outside the band.
     - GETWIN-2 (GETWIN): the remaining slices, the call's own get
       through `lean_st_ref_get`'s exchange window of a protected
       receiver (`OwnGet.notQ`) or of a stuck unshared one
