@@ -5199,9 +5199,11 @@ and its exit are on main.
       and `pop` with the release open, have no instance. Along the call's
       own-only run this is proved at the call's run, given the atomic
       landing's `Deletion` (`OwnDelRunOnly.recordOpen`). The question:
-      with other threads' steps interleaved, is one of those states
-      reachable? For a check reading the current count, no: at the end
-      of a `SeqRD` run, other threads' steps included, in the call's
+      with other threads' steps interleaved, is a state reachable at the
+      call's run where the merged `scanAbort`'s premise holds, or `free`
+      or `pop` applies with the release open? For loads of the child's
+      count that read the current one, as the model's do
+      (`DelChildObs`), no: at the end of a `SeqRD` run, other threads' steps included, in the call's
       deletion `del a i`, the call's run at `i` satisfies
       `RecordOKAt` (an open release is the call's thread's, its child at
       the active slot, the child's count in `(LEAN_RC_STUCK_ST, 0)`,
@@ -5227,8 +5229,8 @@ and its exit are on main.
       the merged fixture (`incEnv`, `retest`,
       `tests/LeanObjectModelTests/OwnDelMatrix.lean`), but the merged
       step there has no label (`no_retest`), so it is no edge of the
-      call's `SeqRD` loop. The band rests on the check's read being
-      current (RELAXRF-DROP). Tests:
+      call's `SeqRD` loop. The band rests on the loads of the child's
+      count being current (RELAXRF-DROP). Tests:
       `tests/LeanObjectModelTests/DelRecord.lean`: `RecordOKAt` at the
       end of a `SeqRD` prefix whose last step is another thread's drop
       of the child after the call's check, the record still open, and
@@ -5245,10 +5247,12 @@ and its exit are on main.
           exclusions `RecordOKAt.noAbort`, `RecordOKAt.noFreeOpen` and
           `RecordOKAt.noPopOpen`, `EnvStepP.shared_fwd` and
           `EnvStepP.neg_rec`, `DelRun.blocksPersistent`,
-          `RecordOKAt.notMarked`), with the docstrings of
-          `tests/LeanObjectModelTests/DelRecord.lean` and
-          `tests/LeanObjectModelTests/DelInterleaved.lean` citing the
-          record's invariant, the exclusions and the marking results;
+          `RecordOKAt.notMarked`), with the docstring of
+          `tests/LeanObjectModelTests/DelRecord.lean` citing the
+          record's invariant, the exclusions and the marking results,
+          and that of `tests/LeanObjectModelTests/DelInterleaved.lean`
+          the invariant at the starts a run takes (`SeqRD.recordJ_at`,
+          `SeqRD.recordJ_at_premise`);
         - open: blocked on RELAXRF-DROP's ruling (decision 53), which
           must revisit the band preservation, because a stale in-band
           read could open a record on a count outside the band.
