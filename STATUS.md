@@ -5253,9 +5253,9 @@ and its exit are on main.
           and that of `tests/LeanObjectModelTests/DelInterleaved.lean`
           the invariant at the starts a run takes (`SeqRD.recordJ_at`,
           `SeqRD.recordJ_at_premise`);
-        - open: blocked on RELAXRF-DROP's ruling (decision 53), which
-          must revisit the band preservation, because a stale in-band
-          read could open a record on a count outside the band.
+        - open: blocked on RELAXRF-DROP's ruling, which must revisit the
+          band preservation, because a stale in-band read could open a
+          record on a count outside the band.
     - GETWIN-2 (GETWIN): the remaining slices, the call's own get
       through `lean_st_ref_get`'s exchange window of a protected
       receiver (`OwnGet.notQ`) or of a stuck unshared one
