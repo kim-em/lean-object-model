@@ -4782,12 +4782,14 @@ and its exit are on main.
       atomic domain. For own-only runs this is proved:
       `OwnDelRunOnly.eq_final` (`LeanObjectModel/OwnDelPerm.lean`); runs
       interleaved with other threads' edges are DEL-INTERLEAVED.
-    - DEL-INTERLEAVED (DEL-INTERLEAVED, from Interference): the call's split deletion
+    - DEL-INTERLEAVED (done; DEL-INTERLEAVED, from Interference): the call's split deletion
       run with other threads' edges between its steps (`SeqRD`) compared
       with the atomic landing; the own-only comparison is OP3-5-DEL's
       (`OwnDelRunOnly`). Exit: a comparison theorem over interleaved
       `SeqRD` runs, or a statement here of why the own-only comparison
-      suffices. Proved so far (`LeanObjectModel/DelRecord.lean`,
+      suffices. Done by the exit's first clause, "a comparison theorem over
+      interleaved `SeqRD` runs": `SeqRD.cmp_landing`
+      (`LeanObjectModel/DelCmp.lean`; DEL-INTERLEAVED-CMP, below). Proved (`LeanObjectModel/DelRecord.lean`,
       `LeanObjectModel/DelInterleaved.lean`):
       - the record's invariant at a run's end from `RecordJ` at its entry
         and the global invariant and the deletions' shape (`Inv`,
@@ -4903,8 +4905,9 @@ and its exit are on main.
         `N₂`: the ledger condition's target and source restrictions;
         `N₃`: the held reference; `N₄`: the final drop).
         `delRefs_count` moves to `LeanObjectModel/RuntimeFacts.lean`.
-      - DEL-INTERLEAVED-CMP (DEL-INTERLEAVED; unblocked: its headline
-        result takes the `.ok` outcome from `DropPreGlobal.exists_decRefCold`):
+      - DEL-INTERLEAVED-CMP (done; DEL-INTERLEAVED; unblocked: its headline
+        result compares against every `.ok` outcome, one existing by
+        `DropPreGlobal.exists_decRefCold`):
         the comparison itself. Exit: a statement
         of which other threads' actions and which observations the atomic
         landing must reproduce (`DelSameResult` compares the view and the
@@ -4912,12 +4915,108 @@ and its exit are on main.
         the comparison observes run identity, which `EnvE_RDAt` does not
         fix), and the theorem over interleaved `SeqRD` runs; this is
         DEL-INTERLEAVED's exit. Decided: the comparison is over the window
-        from the split start to the matching finish, the call's run followed
+        from the split start to the matching finish (the walk may stop
+        before it: the frame and the account cover the prefix it has, and
+        the agreements at the exit need the matching finish), the call's run followed
         by the cursor of each other thread's edit, and is not a whole-state
-        `DelSameResult` or a byte equality, because another thread's
-        hand-off, a schedule over two children and a sticky count each
-        defeat every serial placement of the atomic landing. Identity is by
+        `DelSameResult` (whose fields include the view and the ledger) or an
+        unrestricted byte equality, because against the landing at the split start the
+        whole state is not matched on the tested runs:
+        on the hand-offs `0x100`'s entry lifetime ends while the landing
+        keeps it (`DelQuietHandoff.handoff_not_quiet`,
+        `DelQuietHandoff1.handoff1_not_quiet`), another thread's store
+        changes a byte the landing keeps (`DelQuietRich.bytes_rich`, at
+        `0x200`), and the exit's ledger keeps another thread's skipped
+        increment (`DelCmpTail.cmp_tail`). These counterexamples compare
+        against the landing at the split start. Design rationale for
+        choosing the window comparison, from the analysis before
+        DEL-CMP-FRAME, not proved here (no merged theorem shows them): a
+        schedule over two children and a sticky count each defeat every
+        serial placement of the atomic landing. Identity is by
         allocation lifetime, with no premise that an address is not reused.
+        The statement: every other thread's edge of the window is accounted
+        for on the split trace, by its step (`OtherStepT`), its frame on the
+        call's releases (`RelFrame`) and an edit `EnvE_RDAt` admits, with the
+        call's run at the edit's cursor after it (`DelWalk.env_at`;
+        `SeqRD.delCursor` on the sequenced run). The atomic side is one
+        `.ok` outcome at the split start, not placed among the other
+        threads' steps; it must match the exit observations below, under
+        the quiet premises. The edit witnesses the deletion list's change
+        and the cursor's move; equal runs can admit more than one edit. The
+        account is over the spine with its run indices and edits erased, and
+        two walks from one state over one trace, from cursors holding the
+        same root run, have equal erased accounts at every cut
+        (`DelWalk.account_erase`), so the account depends on no run index;
+        the cursor and frame facts are about the walk the theorem gives. The
+        observations matched, each where the walk reaches its matching
+        finish and the other threads' edges are quiet on the landing's
+        support for the counts (`QuietCount`):
+        - the frees, in order, each entry lifetime ended at the exit, and
+          each survivor of the support, which keeps its entry lifetime, with
+          the landing's heap entry and block membership (`QuietCountResult`);
+        - where they are also quiet for the ledger (`QuietLedger`): the
+          ledger's rows mentioning an address of the support, up to order,
+          the start's followed by the landing's skips (`DropSkips`), both
+          sides filtered by address, a row at a reused address of the
+          support included;
+        - for each byte set `R` they also keep (`QuietBytes`): the bytes of `R`
+          off the freed objects' entry extents and entry blocks
+          (`freedStore`), and the count word of each survivor of the support
+          whose four bytes are in `R`.
+        Nothing else is asserted. The tests show where a stronger statement
+        fails. Rows not about the support: the exit's ledger keeps
+        another thread's skipped increment (`DelCmpTail.cmp_tail`). Bytes
+        off `R`: another thread's store at `0x200` (`DelQuietRich.bytes_rich`).
+        Without `QuietCount`, on the hand-offs `0x100`'s entry lifetime ends
+        while the landing keeps it: the call frees it in
+        `DelQuietHandoff.handoff_not_quiet`, and the other thread does in
+        `DelQuietHandoff1.handoff1_not_quiet`, where the call's frees and
+        the landing's are equal. The bytes need the counts
+        (`DelQuietHandoff.bytes_need_count`: a byte the other threads' edges
+        keep and the call's claim writes). A block's tail past a freed
+        extent is not fixed by the extents (`DelQuietTail.extent_only_fails`).
+        Two readings of one trace give different spines, equal once erased
+        (`DelAccount.spines_differ`, `DelAccount.erase_three`). An
+        address-based statement fails under reuse
+        (`DelAccount.address_statement_fails`: a freed address need not be
+        absent at the exit).
+        Done by the exit's clauses "a statement of which other threads'
+        actions and which observations the atomic landing must reproduce"
+        (the statement above) and "the theorem over interleaved `SeqRD`
+        runs": `SeqRD.cmp_landing` (`LeanObjectModel/DelCmp.lean`). From the
+        open release to the deletion start and on (`SeqRD`), under
+        `SeqRD.window_acct`'s premises and the atomic drop in its domain at
+        the split start, it gives one walk with its spine, and on it the three
+        parts' conclusions: each own loop edge the call's loop step at the
+        spine's cursor, the exit at the cursor, each other thread's edge its
+        step, frame and edit (`DelWalk.env_at`, `DelWalk.finish_cursor`); the
+        cut invariants, the account at every cut over the erased spine and
+        the exit's frees and claims; and against each `.ok` outcome its
+        deletion, bytes and skips, with the observations above under their
+        premises. Tests (`tests/LeanObjectModelTests/DelCmp.lean`), each from
+        an open release reached from an idle entry, the spine pinned once
+        erased:
+        - the quiet interleaved store (`DelCmpRich.cmp_rich`): the store is
+          edge `5`'s step and frame, the landing's frees are read off the
+          counts' result, the ledger's rows about the support are the
+          skipped drop of `0x80`, and the bytes on `RS` off the freed
+          storage and `0x100`'s count word are the landing's;
+        - the claim, the skipped increment and the block's tail
+          (`DelCmpTail.cmp_tail`, `DelQuietTail`'s walk sequenced): the
+          sticky increment adding `.skippedInc 0x240` is edge `1`'s step and
+          frame, and the account's ledger clause charges the row's one net
+          count to that edge; the exhausting add claiming `0x100` is edge
+          `2`; the exit's ledger keeps the row while the landing's skips
+          about the support are none; `0x118`, past the child's extent in its
+          block and off every freed extent, is freed storage changed at the
+          exit, and differs there from an `.ok` outcome keeping the entry
+          bytes (`DelCmpTail.tail_differs`); the byte past the block is the
+          landing's;
+        - the cursor moving (`DelCmpThree.cmp_three`, `DelAccount`'s
+          three-run window): the other thread's start of `Z` at edge `1` is
+          a push, by its change to the deletion list, and moves the call's
+          run from cursor `0` to `1`; the account holds at every cut over
+          both erased spines.
         Three parts:
         - DEL-CMP-FRAME (done; owner: DEL-INTERLEAVED): the call's
           own edges at the moving cursor (`LeanObjectModel/DelFrame.lean`).
@@ -4993,8 +5092,9 @@ and its exit are on main.
           the exit the frees are the root followed by the activations.
           Labels are fixed by the pre-state and the run (`label_unique`),
           and a step's effect is the label's (`DelStepAt.effect`);
-          `DelWalk.account_erase`: two walks over one trace have equal
-          erased accounts. Identity is by allocation lifetime (`liveAt`,
+          `DelWalk.account_erase`: two walks from one state over one trace,
+          from cursors holding the same root run, have equal erased accounts
+          at every cut. Identity is by allocation lifetime (`liveAt`,
           heap-presence identity), with no premise that an address is not
           reused; that a `some → some` entry is one object is the trusted
           reading of the step definitions, which `EnvStepX.no_replace`
