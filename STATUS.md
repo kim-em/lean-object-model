@@ -5203,34 +5203,34 @@ and its exit are on main.
       call's run where the merged `scanAbort`'s premise holds, or `free`
       or `pop` applies with the release open? For loads of the child's
       count that read the current one, as the model's do
-      (`DelChildObs`), no: at the end of a `SeqRD` run, other threads' steps included, in the call's
-      deletion `del a i`, the call's run at `i` satisfies
-      `RecordOKAt` (an open release is the call's thread's, its child at
-      the active slot, the child's count in `(LEAN_RC_STUCK_ST, 0)`,
-      `GState.MtBand`), with the global invariant and the deletions'
-      shape (`SeqRD.recordJ`, `LeanObjectModel/DelRecord.lean`), given
-      two premises: the same at the run's first cut (nothing at a
-      release phase, `SeqRD.recordJ_base`), and the global invariant and
-      the deletions' shape at every cut of the run from which an
-      `OwnDelStart` can leave, taken or not (there `DisciplineS`' facts,
-      which the cut invariant carries along `SeqRD`, `PhaseCut`).
-      While the release is open, other threads' steps keep an in-band
-      count in the band: a shared count stays shared,
-      so above `LEAN_RC_STUCK_ST` (`EnvStepP.shared_fwd`), and a
-      negative one with a release in flight stays negative
-      (`EnvStepP.neg_rec`); the one step that could clear it, a
-      persistent marking, is blocked by the open release, which is in
-      flight against `lean_mark_persistent`'s quiescence premise
-      (`DelRun.blocksPersistent`, `RecordOKAt.notMarked`). So
-      `scanAbort`'s premise (`RecordOKAt.noAbort`), `free`
-      (`RecordOKAt.noFreeOpen`) and `pop` (`RecordOKAt.noPopOpen`) with
-      the release open are not reached at the call's run at the end of
-      such a run. The frozen no-write retest's pre-state is reached in
-      the merged fixture (`incEnv`, `retest`,
-      `tests/LeanObjectModelTests/OwnDelMatrix.lean`), but the merged
-      step there has no label (`no_retest`), so it is no edge of the
-      call's `SeqRD` loop. The band rests on the loads of the child's
-      count being current (RELAXRF-DROP). Tests:
+      (`DelChildObs`), no: at the end of a `SeqRD` run, other threads'
+      steps included, in the call's deletion `del a i`, the call's run
+      at `i` satisfies `RecordOKAt` (an open release is the call's
+      thread's, its child at the active slot, the child's count in
+      `(LEAN_RC_STUCK_ST, 0)`, `GState.MtBand`), with the global
+      invariant and the deletions' shape (`SeqRD.recordJ`,
+      `LeanObjectModel/DelRecord.lean`), given two premises: the same at
+      the run's first cut (nothing at a release phase,
+      `SeqRD.recordJ_base`), and the global invariant and the deletions'
+      shape at every cut of the run from which an `OwnDelStart` can
+      leave, taken or not (there `DisciplineS`' facts, which the cut
+      invariant carries along `SeqRD`, `PhaseCut`). While the release is
+      open, other threads' steps keep an in-band count in the band: a
+      shared count stays shared, so above `LEAN_RC_STUCK_ST`
+      (`EnvStepP.shared_fwd`), and a negative one with a release in
+      flight stays negative (`EnvStepP.neg_rec`); the one step that
+      could clear it, a persistent marking, is blocked by the open
+      release, which is in flight against `lean_mark_persistent`'s
+      quiescence premise (`DelRun.blocksPersistent`,
+      `RecordOKAt.notMarked`). So `scanAbort`'s premise
+      (`RecordOKAt.noAbort`), `free` (`RecordOKAt.noFreeOpen`) and `pop`
+      (`RecordOKAt.noPopOpen`) with the release open are not reached at
+      the call's run at the end of such a run. The frozen no-write
+      retest's pre-state is reached in the merged fixture (`incEnv`,
+      `retest`, `tests/LeanObjectModelTests/OwnDelMatrix.lean`), but the
+      merged step there has no label (`no_retest`), so it is no edge of
+      the call's `SeqRD` loop. The band rests on the loads of the
+      child's count being current (RELAXRF-DROP). Tests:
       `tests/LeanObjectModelTests/DelRecord.lean`: `RecordOKAt` at the
       end of a `SeqRD` prefix whose last step is another thread's drop
       of the child after the call's check, the record still open, and
